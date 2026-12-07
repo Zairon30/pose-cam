@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PoseCam</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15171a;--bone:#f1f3f0;--card:#fff;--line:#d9ddd7;--mute:#6a7068;--y:#ffd23f;--r:18px}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.45 Figtree,system-ui,sans-serif;background:var(--bone);color:var(--ink)}
+h1,h2,h3,.logo{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.nav{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:10px 20px;background:var(--bone);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:22px;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.logo i{width:20px;height:20px;border:3px solid var(--ink);border-radius:5px;position:relative}
+.logo i:after{content:"";position:absolute;inset:3px;background:var(--y);border-radius:50%}
+.nav input{flex:1;min-width:0;padding:10px 16px;border:1px solid var(--line);border-radius:99px;background:#fff;font:inherit}
+.btn{padding:10px 16px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.y{background:var(--y);color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.hero{padding:26px 0 8px}.hero h1{font-size:clamp(30px,6vw,56px);line-height:1.02;letter-spacing:-.02em;max-width:14ch}
+.hero p{color:var(--mute);max-width:46ch}
+.hero .btn{margin-top:6px;padding:13px 22px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+.chip{flex:none;padding:7px 14px;border-radius:99px;background:#fff;border:1px solid var(--line)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+h2{font-size:24px;margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{position:relative;background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
+.th{aspect-ratio:7/8;background:#e9ece7;cursor:pointer}.th svg,.th img{width:100%;height:100%;object-fit:cover;display:block}
+.card .b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card h3{font-size:17px}.card small{color:var(--mute)}.card p{margin:0;color:#3d423b;font-size:14px;flex:1}
+.card .use{margin-top:8px}
+.fav,.del{position:absolute;top:10px;width:36px;height:36px;border-radius:50%;background:#ffffffdd;font-size:18px}
+.fav{right:10px}.fav.on{color:#e0245e}.del{left:10px}
+.badge{position:absolute;left:10px;top:10px;background:var(--y);color:var(--ink);font-weight:700;font-size:12px;padding:4px 10px;border-radius:99px}
+.empty{padding:50px 0;text-align:center;color:var(--mute)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.detail .big{border-radius:var(--r);overflow:hidden;background:#e9ece7;aspect-ratio:7/8}.big svg,.big img{width:100%;height:100%;object-fit:cover}
+.detail h1{font-size:38px}.detail ul{padding-left:20px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.meta span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:13px}
+@media(max-width:760px){.detail{grid-template-columns:1fr}.nav .btn span{display:none}}
+/* camera */
+#cam{position:fixed;inset:0;background:var(--bone);color:var(--ink);z-index:20;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#cam[hidden],[hidden]{display:none!important}
+.ctop{display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+.rb{width:46px;height:46px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center}
+svg.i,.rb svg,.pill svg,.vbar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill{display:flex;gap:2px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px}
+.pill button{background:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;font-weight:600}.pill button.on{background:var(--ink);color:#fff}
+.ttl{text-align:center;font:500 32px 'Playfair Display',Georgia,serif;margin:0 0 8px}
+.vf{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 16px}
+#stage{position:relative;overflow:hidden;border-radius:30px;background:#000;touch-action:none;flex:none}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ov{position:absolute;pointer-events:auto;cursor:grab;-webkit-user-drag:none;user-select:none;transition:opacity .2s}#ov.lock{pointer-events:none}
+#gridl{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff7,#fff7) 33.3% 0/1px 100% no-repeat,linear-gradient(#fff7,#fff7) 66.6% 0/1px 100% no-repeat,linear-gradient(#fff7,#fff7) 0 33.3%/100% 1px no-repeat,linear-gradient(#fff7,#fff7) 0 66.6%/100% 1px no-repeat}
+.coach{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:18px;background:rgba(28,48,84,.62);backdrop-filter:blur(10px);color:#fff;z-index:2}
+.coach b{width:32px;height:32px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;flex:none}
+.coach div{flex:1;min-width:0}.coach small{display:block;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-top:1px solid #fff3;margin-top:6px;padding-top:6px}
+.coach button{background:none;color:#fff;font-size:22px;padding:0 4px}.coach span{font-size:13px;opacity:.85}
+#tag{position:absolute;left:12px;bottom:72px;max-width:calc(100% - 24px);padding:6px 12px;border-radius:99px;background:rgba(21,23,26,.72);backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:600;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.vbar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:99px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);z-index:2;color:var(--ink)}
+.vbar button{background:none;display:grid;place-items:center;padding:4px}.zm{display:flex;gap:2px}
+.zm button{width:40px;height:40px;border-radius:50%;font-weight:700}.zm button.on{background:var(--ink);color:#fff}
+.vbar input{flex:1;accent-color:var(--ink);min-width:0}
+.seg{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:max-content;max-width:94%;margin:12px auto 4px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:5px}
+.seg button{background:none;padding:8px 12px;border-radius:99px;font-weight:600;white-space:nowrap}.seg button.on{background:var(--ink);color:#fff}
+.seg button.ap.on{background:var(--y);color:var(--ink)}
+.cbot{display:flex;justify-content:space-between;align-items:center;padding:6px 26px 14px;max-width:560px;width:100%;margin:0 auto}
+.shut{width:78px;height:78px;border-radius:50%;background:var(--ink);border:5px solid var(--bone);box-shadow:0 0 0 4px var(--ink)}.shut:active{transform:scale(.94)}
+.ib{min-width:42px;height:42px;padding:0 14px;border-radius:99px;background:#eceee9;font-weight:600}.ib.on{background:var(--y)}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:800 140px 'Bricolage Grotesque',sans-serif;color:#fff;text-shadow:0 4px 30px #000a;pointer-events:none}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:16px;border-radius:22px 22px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;max-height:65%;overflow:auto;z-index:8;box-shadow:0 -10px 40px #0003}
+#sheet label{display:flex;flex-direction:column;font-size:13px;gap:2px}#sheet input[type=range]{accent-color:var(--ink)}#sheet .ck{flex-direction:row;align-items:center;gap:8px}
+#sheet select{padding:6px;border-radius:8px;border:1px solid var(--line)}
+#err{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:30px;background:#111;color:#fff;z-index:4}#err p{margin:0 auto;color:#cfd3cc}
+#prev{position:absolute;inset:0;background:#000;z-index:9;display:flex;flex-direction:column}#prev img{flex:1;min-height:0;object-fit:contain;width:100%}
+#prev .row{padding:14px 14px calc(14px + env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+dialog{border:0;border-radius:var(--r);padding:22px;max-width:420px;width:92%}dialog::backdrop{background:#000a}
+dialog label{display:block;margin:12px 0 4px;font-weight:600}dialog input,dialog select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<header class="nav"><div class="logo" data-go="#/"><i></i>PoseCam</div>
+<input id="q" type="search" placeholder="Search poses, e.g. couple, sitting, travel" aria-label="Search poses">
+<button class="btn alt" data-go="#/favorites">♥ <span>Favorites</span></button>
+<button class="btn" id="upBtn">＋ <span>Upload</span></button></header>
+<main id="app"></main>
+
+<section id="cam" hidden>
+ <div class="ctop"><button class="rb" id="back" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="pill"><button id="ratB">9:16</button><button id="tmB" aria-label="Timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span id="tml">Off</span></button><button id="torch" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button></div></div>
+ <div class="ttl">PoseCam</div>
+ <div class="vf" id="vf"><div id="stage">
+  <video id="vid" autoplay playsinline muted></video>
+  <img id="ov" alt="Pose reference overlay" draggable="false">
+  <div id="gridl" hidden></div><div id="count" hidden></div>
+  <div class="coach"><b id="cn">1</b><div><strong id="ct"></strong><small id="cs"></small></div><span id="cp"></span><button id="cnext" aria-label="Next tip">›</button></div>
+  <div id="tag" hidden></div>
+  <div class="vbar"><div class="zm"><button id="z1" class="on">1×</button><button id="z2">2×</button></div>
+   <button id="eoff" aria-label="Fade guide out"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12zM3 3l18 18"/></svg></button>
+   <input type="range" id="op" min="0" max="100" aria-label="Guide opacity">
+   <button id="eon" aria-label="Show guide fully"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <div id="err" hidden><h2 id="et"></h2><p id="em"></p><div class="row" style="justify-content:center"><button class="btn y" id="retry">Try again</button><button class="btn alt" id="eback">Back</button></div></div>
+ </div></div>
+ <div class="seg" id="seg"><button id="apB" class="ap">✨ Auto-pose</button><button id="nextB">↻ New pose</button><button id="pplB">People: Auto</button><button data-m="ghost" class="on">Ghost</button><button data-m="outline">Outline</button><button data-m="off">Off</button><button id="flipB">⇄ Flip</button><button id="autoB" class="on">Auto-fit</button></div>
+ <div class="cbot"><button class="rb" id="adj" aria-label="Adjust"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"/></svg></button>
+  <button class="shut" id="shot" aria-label="Capture photo"></button>
+  <button class="rb" id="sw" aria-label="Switch camera"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M3 21v-5h5"/></svg></button></div>
+ <div id="sheet" hidden>
+  <label>Size <input type="range" id="sc" min="30" max="200"></label>
+  <label>Horizontal <input type="range" id="px" min="-50" max="50"></label>
+  <label>Vertical <input type="range" id="py" min="-50" max="50"></label>
+  <label>Timer <select id="tm"><option value="0">Off</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label>
+  <label class="ck"><input type="checkbox" id="flip"> Mirror pose guide</label>
+  <label class="ck"><input type="checkbox" id="mir"> Mirror camera</label>
+  <label class="ck"><input type="checkbox" id="lock"> Lock guide position</label>
+  <label class="ck"><input type="checkbox" id="inc"> Include pose guide in photo</label>
+  <button class="ib" id="gridB">Grid</button><button class="ib" id="fsB">Fullscreen</button>
+  <button class="ib" id="reset">Reset guide</button><button class="ib" id="rmUp" hidden>Remove upload</button>
+  <button class="ib on" id="closeS">Done</button>
+ </div>
+ <div id="prev" hidden><img id="pimg" alt="Captured photo">
+  <div class="row"><button class="btn alt" id="retake">Retake</button><button class="btn y" id="dlP">Download PNG</button><button class="btn y" id="dlJ">Download JPEG</button></div></div>
+</section>
+
+<dialog id="dlg"><h2 style="margin:0">Upload a reference</h2>
+<label for="uf">Image</label><input type="file" id="uf" accept="image/*">
+<label for="un">Name</label><input id="un" placeholder="My pose idea" maxlength="40">
+<div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn alt" id="ucancel">Cancel</button><button class="btn" id="usave">Add pose</button></div></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('Storage is full — remove some uploads.');return false}};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const m2=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const add=(a,v)=>[a[0]+v[0],a[1]+v[1]];
+
+/* ================= LIBRARY POSES (joint overrides on a base skeleton) ================= */
+const B={H:[50,18],N:[50,30],LS:[38,34],RS:[62,34],LE:[34,56],RE:[66,56],LW:[35,76],RW:[65,76],LH:[43,82],RH:[57,82],LK:[42,112],RK:[58,112],LA:[42,142],RA:[58,142]};
+const K=Object.keys(B);
+const fig=(o,dx=20,s=1,dy=0)=>K.map(k=>{const p=o[k]||B[k];return[p[0]*s+dx,p[1]*s+dy]});
+const POSES=[
+{id:'stand',n:'Weight shift stand',c:['Casual Poses','Standing Poses','Solo Male','Full Body Poses'],lv:'Easy',d:'Relaxed full-length stance with one hand in a pocket.',f:[[{LK:[40,114],RK:[60,110],LW:[42,80],LE:[36,58],H:[51,18]}]],st:'Stand naturally|Shift your weight onto one leg|Slightly bend the other knee|Relax your shoulders|Keep one hand loose or in a pocket',tip:'Shoot from chest height so the legs look longer.',cam:'Camera at chest height, 2–3 m away, portrait orientation.'},
+{id:'hips',n:'Power stance',c:['Solo Female','Standing Poses','Full Body Poses'],lv:'Easy',d:'Hands on hips, feet apart, confident and open.',f:[[{LE:[28,56],LW:[40,80],RE:[72,56],RW:[60,80],LK:[38,112],RK:[62,112],LA:[36,142],RA:[64,142]}]],st:'Plant your feet shoulder-width apart|Place both hands on your hips|Push elbows slightly back|Lift your chin a little|Smile or look past the camera',tip:'Angle your torso 20° from the camera to slim the silhouette.',cam:'Slightly below eye level, 2 m away.'},
+{id:'arms',n:'Crossed arms',c:['Solo Male','Portrait Poses','Standing Poses','Casual Poses'],lv:'Easy',d:'Classic confident portrait with folded arms.',f:[[{LE:[44,58],LW:[62,50],RE:[56,58],RW:[38,50]}]],st:'Stand tall with relaxed shoulders|Fold your arms loosely across your chest|Turn your body slightly away|Look at the lens|Keep your jaw relaxed',tip:'Do not squeeze the arms; a loose fold looks natural.',cam:'Eye level, waist-up framing.'},
+{id:'hair',n:'Hair touch',c:['Solo Female','Portrait Poses','Standing Poses'],lv:'Medium',d:'One hand lifts toward the hair for a soft candid look.',f:[[{RE:[74,30],RW:[62,16],LE:[34,58],LW:[40,82],H:[48,19]}]],st:'Turn slightly to one side|Raise one hand to touch your hair|Keep the elbow below shoulder height|Let the other arm hang loose|Look down or away',tip:'Move between touches and shoot a burst.',cam:'Eye level, chest-up framing.'},
+{id:'walk',n:'Candid walk',c:['Street Photography','Travel Poses','Full Body Poses','Standing Poses'],lv:'Medium',d:'Mid-stride walking shot with natural arm swing.',f:[[{LK:[34,110],LA:[28,140],RK:[64,112],RA:[70,138],LE:[36,56],LW:[30,74],RE:[64,54],RW:[72,70]}]],st:'Take a slow step forward|Let arms swing naturally|Keep your head up|Look ahead or to the side|Repeat until the stride looks easy',tip:'Use burst mode and pick the best frame.',cam:'Hip height, 3 m away, a little ahead of you.'},
+{id:'sit',n:'Easy sit',c:['Sitting Poses','Casual Poses','Solo Female','Solo Male'],lv:'Easy',d:'Seated on a step or ledge, hands resting on knees.',f:[[{H:[50,50],N:[50,62],LS:[40,66],RS:[60,66],LE:[36,86],RE:[64,86],LW:[42,104],RW:[58,104],LH:[44,108],RH:[56,108],LK:[36,128],RK:[64,128],LA:[38,152],RA:[62,152]}]],st:'Sit near the edge of the seat|Sit tall, shoulders relaxed|Rest your hands on your knees|Angle knees slightly to one side|Look at the lens or away',tip:'Lean forward a little to avoid slouching.',cam:'Slightly above eye level, 1.5–2 m away.'},
+{id:'wave',n:'Big wave',c:['Travel Poses','Casual Poses','Creative Poses','Standing Poses'],lv:'Easy',d:'Happy arm-up wave for travel snapshots.',f:[[{RE:[72,40],RW:[78,20],LK:[40,112],RK:[60,112]}]],st:'Stand facing the camera|Raise one arm and wave|Keep the other arm relaxed|Smile with your eyes|Hold for a beat',tip:'Leave space around you so the landmark stays in view.',cam:'Eye level, full body, 3 m away.'},
+{id:'selfie',n:'Mirror selfie',c:['Mirror Selfies','Solo Female','Solo Male','Standing Poses'],lv:'Easy',d:'Phone held at chest height, body angled to the mirror.',f:[[{RE:[68,44],RW:[60,32],LW:[40,84],LE:[34,58],LK:[40,113],RK:[60,110]}]],st:'Stand at a slight angle to the mirror|Hold the phone near chest height|Relax your free arm|Tilt your head slightly|Keep the phone from covering your face',tip:'Clean the mirror and use window light.',cam:'Phone at chest height, 1.5 m from the mirror.'},
+{id:'couple',n:'Hold hands',c:['Couple Poses','Standing Poses','Full Body Poses'],lv:'Easy',d:'Walking side by side holding hands.',f:[[{RE:[66,56],RW:[84,80],H:[52,19]},-5.5,.95],[{LE:[34,56],LW:[18,80],H:[48,19]},50.5,.95]],st:'Stand side by side|Hold the inside hands loosely|Lean a little toward each other|Look at each other or the camera|Walk slowly for a candid frame',tip:'Keep hands lower so they do not hide your faces.',cam:'Chest height, 3 m away.'},
+{id:'wed',n:'Forehead touch',c:['Wedding Poses','Couple Poses','Portrait Poses'],lv:'Medium',d:'Quiet close moment with foreheads together.',f:[[{H:[55,20],RE:[62,52],RW:[74,62]},-2,.95],[{H:[45,20],LE:[38,52],LW:[26,62]},46,.95]],st:'Face each other|Step in close|Bring foreheads together|Hold each other\'s hands or waist|Close your eyes, breathe, and stay still',tip:'Shoot from the side for a clean profile.',cam:'Eye level, waist-up, 2 m away.'},
+{id:'group',n:'Group of three',c:['Group Poses','Standing Poses','Casual Poses'],lv:'Medium',d:'Three people close together, arms around shoulders.',f:[[{RE:[70,40],RW:[78,40]},-10,.8,28],[{LE:[30,40],LW:[22,40],RE:[70,40],RW:[78,40]},30,.8,28],[{LE:[30,40],LW:[22,40]},70,.8,28]],st:'Stand shoulder to shoulder|Put arms around the neighbour|Stagger heights slightly|Lean in toward the middle|Everyone looks at the lens',tip:'Take three frames so someone is not blinking.',cam:'Eye level, 3–4 m away.'},
+{id:'jump',n:'Star jump',c:['Creative Poses','Full Body Poses','Casual Poses'],lv:'Hard',d:'Arms up, legs wide, mid-air.',f:[[{LE:[28,24],LW:[22,6],RE:[72,24],RW:[78,6],LK:[34,112],RK:[66,112],LA:[26,138],RA:[74,138],H:[50,16]}]],st:'Bend your knees and swing your arms|Jump straight up|Spread your arms and legs at the top|Smile|Land softly and repeat',tip:'Use burst mode, 5–10 attempts.',cam:'Low angle, full body, fast shutter.'}
+];
+
+/* ================= PROCEDURAL SKELETON (forward + inverse kinematics) ================= */
+const BL={ua:22,fa:20,th:30,sh:30,tor:48,sw:12,hw:7,nk:12};
+function ik(a,t,l1,l2,h){const dx=t[0]-a[0],dy=t[1]-a[1],d=Math.hypot(dx,dy)||1e-6,D=Math.max(4,Math.min(d,l1+l2-.05)),ux=dx/d,uy=dy/d,x=(l1*l1-l2*l2+D*D)/(2*D),hh=Math.sqrt(Math.max(0,l1*l1-x*x)),sg=(-uy*h[0]+ux*h[1])>=0?1:-1;
+ return[[a[0]+ux*x-uy*hh*sg,a[1]+uy*x+ux*hh*sg],[a[0]+ux*D,a[1]+uy*D]]}
+/* arm specs are for the screen-LEFT arm; the right arm uses the mirror */
+const ARMS={dn:['fk',-8,-3],dn2:['fk',-16,-8],hip:['ik','hip',-1,-1,-1,.1],pocket:['ik','hip',0,3,-.6,.7],cross:['ik','ch',10,0,-.2,1],cross2:['ik','ch',9,5,-.2,1],hair:['ik','hd',-7,2,-1,-.2],hairUp:['ik','hd',-5,-7,-1,0],wave:['ik','sh',-17,-34,-1,.2],chin:['ik','hd',-3,10,-.2,1],clasp:['ik','hip',7,1,-.4,1],sw1:['fk',-26,-8],sw2:['fk',-6,10],knee:['ik','kn',0,-1,-1,.2],kclasp:['ik','kn',6,-3,-.5,.6]};
+const mir=sp=>sp[0]==='fk'?['fk',-sp[1],-sp[2]]:['ik',sp[1],-sp[2],sp[3],-sp[4],sp[5]];
+/* leg specs: [left, right] absolute: ['fk', thighAngle, shinAngle, thighScale, shinScale] */
+const LEGS={neutral:[['fk',-3,-2],['fk',3,2]],wide:[['fk',-9,-5],['fk',9,5]],shiftR:[['fk',-3,-3],['fk',10,3]],shiftL:[['fk',-10,-3],['fk',3,3]],crossed:[['fk',-2,9],['fk',3,-7]],stride:[['fk',-12,-4,.9],['fk',8,14]],sit:[['fk',-13,-3,.5],['fk',13,3,.5]],sitX:[['fk',-8,9,.5],['fk',5,-9,.5]],sitW:[['fk',-22,-6,.55],['fk',22,6,.55]]};
+function build(S,s,x0){s=s||1;x0=x0==null?70:x0;const R=a=>a*Math.PI/180,u=(t,L)=>[Math.sin(t)*L*s,Math.cos(t)*L*s],Q=BL;
+ const lean=R(S.lean||0),tilt=R(S.tilt||0),ht=S.ht||0,hc=[x0,0];
+ const sc=[hc[0]+Math.sin(lean)*Q.tor*s,hc[1]-Math.cos(lean)*Q.tor*s];
+ const LSh=[sc[0]-Math.cos(tilt)*Q.sw*s,sc[1]-Math.sin(tilt)*Q.sw*s],RSh=[sc[0]+Math.cos(tilt)*Q.sw*s,sc[1]+Math.sin(tilt)*Q.sw*s];
+ const LH=[hc[0]-Q.hw*s,hc[1]-ht*s],RH=[hc[0]+Q.hw*s,hc[1]+ht*s];
+ const N=[sc[0]+Math.sin(lean)*4*s,sc[1]-Math.cos(lean)*4*s],ha=lean+R(S.head||0),H=[N[0]+Math.sin(ha)*Q.nk*s,N[1]-Math.cos(ha)*Q.nk*s];
+ const lg=(hp,sp)=>{const kn=add(hp,u(R(sp[1]),Q.th*(sp[3]==null?1:sp[3]))),an=add(kn,u(R(sp[2]),Q.sh*(sp[4]==null?1:sp[4])));return[kn,an]};
+ const lp=LEGS[S.l||'neutral'],[LK,LA]=lg(LH,lp[0]),[RK,RA]=lg(RH,lp[1]);
+ const ar=(sp,sh,hp,kn)=>{if(sp[0]==='fk'){const e=add(sh,u(R(sp[1]),Q.ua));return[e,add(e,u(R(sp[2]),Q.fa))]}
+  const A={hip:hp,kn:kn,sh:sh,hd:H,ch:[sc[0],sc[1]+12*s]}[sp[1]];return ik(sh,[A[0]+sp[2]*s,A[1]+sp[3]*s],Q.ua*s,Q.fa*s,[sp[4],sp[5]])};
+ const ap=S.a||['dn','dn'],[LE,LW]=ar(ARMS[ap[0]],LSh,LH,LK),[RE,RW]=ar(mir(ARMS[ap[1]]),RSh,RH,RK);
+ const j=[H,N,LSh,RSh,LE,RE,LW,RW,LH,RH,LK,RK,LA,RA],dy=150-Math.max(LA[1],RA[1]);
+ return{j:j.map(p=>[p[0],p[1]+dy]),s}}
+function reach(f,side,t,h){const sh=f.j[side<0?2:3],r=ik(sh,t,BL.ua*f.s,BL.fa*f.s,h);f.j[side<0?4:5]=r[0];f.j[side<0?6:7]=r[1]}
+
+/* ================= REALISTIC MANNEQUIN RENDERER ================= */
+function catmull(P,closed){const n=P.length,g=i=>P[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))],f=v=>v.toFixed(1);let d=`M${f(P[0][0])},${f(P[0][1])}`;
+ for(let i=0;i<(closed?n:n-1);i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+  d+=`C${f(p1[0]+(p2[0]-p0[0])/6)},${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)},${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])},${f(p2[1])}`}
+ return d+(closed?'Z':'')}
+function limbP(a,b,w0,w1,bu,pw){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux,N=6,l=[],r=[];
+ for(let i=0;i<=N;i++){const t=i/N,w=w0+(w1-w0)*t+bu*Math.sin(Math.PI*Math.pow(t,pw)),px=a[0]+dx*t,py=a[1]+dy*t;l.push([px+nx*w,py+ny*w]);r.push([px-nx*w,py-ny*w])}
+ const cs=[a[0]-ux*w0*.95,a[1]-uy*w0*.95],ce=[b[0]+ux*w1*.95,b[1]+uy*w1*.95];
+ return catmull([cs,...l,ce,...r.reverse()],true)}
+const nz=v=>{const l=Math.hypot(v[0],v[1])||1;return[v[0]/l,v[1]/l]};
+function torso(j,s){const LS=j[2],RS=j[3],LH=j[8],RH=j[9],sc=m2(LS,RS,.5),hc=m2(LH,RH,.5),
+ a0=nz([RS[0]-LS[0],RS[1]-LS[1]]),a1=nz([RH[0]-LH[0],RH[1]-LH[1]]),up=nz([sc[0]-hc[0],sc[1]-hc[1]]),
+ ax=t=>nz([a0[0]+(a1[0]-a0[0])*t,a0[1]+(a1[1]-a0[1])*t]),
+ pt=(t,x,y)=>{const c=m2(sc,hc,t),A=ax(t);return[c[0]+A[0]*x*s+up[0]*y*s,c[1]+A[1]*x*s+up[1]*y*s]};
+ const W=[[.1,13.4],[.32,11],[.58,9],[.82,10.6],[1,10.4]];
+ const Lp=[pt(0,-4.6,3.8),pt(0,-9,2),pt(0,-13,-.3),...W.map(([t,w])=>pt(t,-w,0)),pt(1,-5.5,-5.8)];
+ const Rp=[pt(1,5.5,-5.8),...W.slice().reverse().map(([t,w])=>pt(t,w,0)),pt(0,13,-.3),pt(0,9,2),pt(0,4.6,3.8)];
+ const pel=catmull([pt(.66,-9.2,0),pt(.82,-10.6,0),pt(1,-10.4,0),pt(1,-5.5,-5.8),pt(1,5.5,-5.8),pt(1,10.4,0),pt(.82,10.6,0),pt(.66,9.2,0)],true);
+ return{t:catmull([...Lp,...Rp],true),p:pel}}
+const PAL=[{top:'#3f6fb5',bot:'#2c3446',skin:'#e0ae8c',hair:'#3a2a20',shoe:'#f0f0ee'},{top:'#d9694f',bot:'#46506b',skin:'#c68863',hair:'#1f1814',shoe:'#2b2b2b'},{top:'#4f9a7a',bot:'#d8c9a8',skin:'#f0c4a4',hair:'#7a4a28',shoe:'#e8e1d4'},{top:'#e0b84a',bot:'#2d3a4f',skin:'#a86f4c',hair:'#16110e',shoe:'#444'}];
+function partsOf(j,s,mode,pi){const M=!!mode,c=PAL[pi%4],f=k=>M?(mode==='gh'?'#eaf0f9':'#fff'):c[k];let o='';const P=(d,fl)=>{o+=`<path d="${d}" fill="${fl}"/>`};const n1=v=>v.toFixed(1);
+ [[8,10,12,-1],[9,11,13,1]].forEach(([h,k,a,sd])=>{P(limbP(j[h],j[k],6.3*s,4.5*s,1.4*s,.6),f('bot'));P(limbP(j[k],j[a],4.4*s,2.7*s,1.5*s,.55),f('bot'));
+  o+=`<ellipse cx="${n1(j[a][0]+sd*2.2*s)}" cy="${n1(j[a][1]+3.2*s)}" rx="${n1(3.7*s)}" ry="${n1(2.5*s)}" transform="rotate(${sd*16} ${n1(j[a][0])} ${n1(j[a][1])})" fill="${f('shoe')}"/>`});
+ const T=torso(j,s);P(T.t,f('top'));if(!M)P(T.p,f('bot'));
+ P(limbP(m2(j[1],j[0],-.1),j[0],3.7*s,3.3*s,0,1),f('skin'));
+ [[2,4,6],[3,5,7]].forEach(([sh,e,w])=>{P(limbP(j[sh],j[e],4.7*s,3.5*s,.9*s,.6),f('top'));P(limbP(j[e],j[w],3.5*s,2.3*s,.9*s,.55),f('skin'));
+  const dx=j[w][0]-j[e][0],dy=j[w][1]-j[e][1],L=Math.hypot(dx,dy)||1,ph=Math.atan2(dx,dy)*180/Math.PI;
+  o+=`<ellipse cx="${n1(j[w][0]+dx/L*3.2*s)}" cy="${n1(j[w][1]+dy/L*3.2*s)}" rx="${n1(2.3*s)}" ry="${n1(3.6*s)}" transform="rotate(${n1(-ph)} ${n1(j[w][0]+dx/L*3.2*s)} ${n1(j[w][1]+dy/L*3.2*s)})" fill="${f('skin')}"/>`});
+ const H=j[0],N=j[1],r=Math.atan2(H[0]-N[0],N[1]-H[1])*180/Math.PI;
+ o+=`<g transform="rotate(${n1(r)} ${n1(H[0])} ${n1(H[1])})">`;
+ if(!M)o+=`<ellipse cx="${n1(H[0])}" cy="${n1(H[1]-1.3*s)}" rx="${n1(7.2*s)}" ry="${n1(9*s)}" fill="${c.hair}"/>`;
+ o+=`<ellipse cx="${n1(H[0]-6.5*s)}" cy="${n1(H[1]+.8*s)}" rx="${n1(1.2*s)}" ry="${n1(1.9*s)}" fill="${f('skin')}"/><ellipse cx="${n1(H[0]+6.5*s)}" cy="${n1(H[1]+.8*s)}" rx="${n1(1.2*s)}" ry="${n1(1.9*s)}" fill="${f('skin')}"/>`;
+ o+=`<ellipse cx="${n1(H[0])}" cy="${n1(H[1]+(M?0:1.2*s))}" rx="${n1(6.3*s)}" ry="${n1((M?8.4:7.6)*s)}" fill="${f('skin')}"/><ellipse cx="${n1(H[0])}" cy="${n1(H[1]+5*s)}" rx="${n1(4.7*s)}" ry="${n1(4*s)}" fill="${f('skin')}"/></g>`;
+ return o}
+const DF={
+ mq:'<filter id="mq" x="-15%" y="-10%" width="130%" height="125%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.3" result="b"/><feDiffuseLighting in="b" surfaceScale="6" diffuseConstant="1.25" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting><feBlend in="SourceGraphic" in2="d" mode="multiply" result="m"/><feSpecularLighting in="b" surfaceScale="6" specularConstant=".55" specularExponent="22" lighting-color="#fff" result="sp"><feDistantLight azimuth="225" elevation="52"/></feSpecularLighting><feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2"/><feMerge><feMergeNode in="m"/><feMergeNode in="sp2"/></feMerge><feComposite in2="SourceAlpha" operator="in"/></filter>',
+ ring:'<filter id="ring" x="-5%" y="-5%" width="110%" height="110%"><feMorphology in="SourceAlpha" operator="erode" radius="1" result="e"/><feComposite in="SourceAlpha" in2="e" operator="out" result="r"/><feFlood flood-color="#fff"/><feComposite in2="r" operator="in"/></filter>',
+ soft:'<filter id="soft" x="-30%" y="-200%" width="160%" height="500%"><feGaussianBlur stdDeviation="1.6"/></filter>',
+ bg:'<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f1"/><stop offset="1" stop-color="#cfd5cb"/></linearGradient>'};
+const figsOf=p=>p.g||p.f.map(a=>({j:fig(...a),s:a[2]||1}));
+function figBoxOf(F){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;F.forEach(({j,s})=>j.forEach(([x,y],i)=>{const m=(i?6.5:8)*s;x0=Math.min(x0,x-m);x1=Math.max(x1,x+m);y0=Math.min(y0,y-(i?4:9.6)*s);y1=Math.max(y1,y+(i>=12?6:4)*s)}));return{x0,x1,y0,y1}}
+function vbOf(b){let w=b.x1-b.x0+10,h=b.y1-b.y0+12;const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;if(w/h<.875)w=h*.875;else h=w/.875;return{x:cx-w/2,y:cy-h/2,w,h}}
+function geo(p){if(!p._geo){const F=figsOf(p),b=figBoxOf(F);p._geo={F,b,vb:vbOf(b)}}return p._geo}
+function svgStr(p,mode){const G=geo(p),F=G.F,b=G.b,vb=G.vb,M=!!mode;
+ let pr=F.map((f,i)=>partsOf(f.j,f.s,mode,i)).join('');
+ if(p.sit){const j=F[0].j,hy=(j[8][1]+j[9][1])/2,hx=(j[8][0]+j[9][0])/2;pr=`<rect x="${(hx-19).toFixed(1)}" y="${(hy+2.6).toFixed(1)}" width="38" height="3.4" rx="1.7" fill="${M?(mode==='gh'?'#cfd8e6':'#fff'):'#8b6b4a'}"/>`+pr}
+ const defs=`<defs>${DF.mq}${M?DF.ring:DF.soft+DF.bg}</defs>`,sk='stroke="rgba(20,28,45,.3)" stroke-width=".4"';let body;
+ if(!M)body=`<rect x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}" fill="url(#bg)"/><ellipse cx="${((b.x0+b.x1)/2).toFixed(1)}" cy="${(b.y1-2).toFixed(1)}" rx="${((b.x1-b.x0)*.42).toFixed(1)}" ry="3" fill="#0004" filter="url(#soft)"/><g filter="url(#mq)" ${sk}>${pr}</g>`;
+ else if(mode==='gh')body=`<g filter="url(#mq)" ${sk}>${pr}</g><g filter="url(#ring)">${pr}</g>`;
+ else body=`<g filter="url(#mq)" opacity=".3">${pr}</g><g filter="url(#ring)">${pr}</g>`;
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}" width="700" height="800">${defs}${body}</svg>`}
+
+/* ================= AUTO-POSE GENERATOR ================= */
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const STAND=[
+{k:'stand',n:'Relaxed stand',a:['dn','dn'],l:'neutral',tilt:1,head:4,st:'Stand tall, feet under your hips|Let both arms hang loose|Tilt your chin slightly|Soften your knees|Breathe out and smile',tip:'Shoot from chest height so the legs look longer.',cam:'Chest height, 2–3 m away.'},
+{k:'shift',n:'Weight shift',a:['dn','pocket'],l:'shiftR',ht:1.8,tilt:-2,head:5,lean:-1,o:1,st:'Put your weight on your left leg|Relax the right knee outward|Slide one hand into a pocket|Drop the hip on the relaxed side|Look just past the lens',tip:'A relaxed hip makes the whole pose feel candid.',cam:'Chest height, 2–3 m away.'},
+{k:'hips',n:'Power stance',a:['hip','hip'],l:'wide',head:-2,st:'Plant your feet shoulder-width apart|Hands on your hips|Push elbows slightly back|Lift your chin a little|Smile or look past the camera',tip:'Angle your torso 20° from the camera.',cam:'Slightly below eye level, 2 m away.'},
+{k:'cross',n:'Crossed arms',a:['cross','cross2'],l:'neutral',head:3,st:'Stand tall with relaxed shoulders|Fold your arms loosely|Turn your body slightly away|Look at the lens|Keep your jaw relaxed',tip:'A loose fold looks more natural than a tight one.',cam:'Eye level, waist-up framing.'},
+{k:'hair',n:'Hair touch',a:['dn','hair'],l:'shiftL',ht:-1.5,head:-7,tilt:2,lean:1.5,st:'Turn slightly to one side|Lift one hand toward your hair|Keep the elbow below shoulder height|Let the other arm hang|Look down or away',tip:'Move between touches and shoot a burst.',cam:'Eye level, chest-up framing.'},
+{k:'wave',n:'Big wave',a:['dn','wave'],l:'wide',head:-6,tilt:-3,o:1,st:'Face the camera|Raise one arm and wave|Keep the other arm relaxed|Smile with your eyes|Hold for a beat',tip:'Leave space so the scenery stays in view.',cam:'Eye level, full body, 3 m away.'},
+{k:'pockets',n:'Hands in pockets',a:['pocket','pocket'],l:'crossed',lean:-2,head:5,o:1,st:'Slide both hands into your pockets|Cross one foot in front of the other|Lean back a touch|Drop your shoulders|Look off-camera',tip:'Keep thumbs out for a more relaxed look.',cam:'Chest height, 2–3 m away.'},
+{k:'clasp',n:'Hands in front',a:['clasp','clasp'],l:'neutral',head:-4,st:'Stand tall|Rest your hands loosely in front|Soften your elbows|Tilt your head a little|Smile gently',tip:'Great for formal or graduation-style shots.',cam:'Eye level, 2.5 m away.'},
+{k:'think',n:'Thinker',a:['dn','chin'],l:'shiftR',ht:1.2,head:-8,st:'Rest one hand near your chin|Keep your other arm relaxed|Shift your weight to one leg|Look off to the side|Hold the thought',tip:'Do not press on your face; just touch lightly.',cam:'Eye level, waist-up.'},
+{k:'stride',n:'Candid stride',a:['sw1','sw2'],l:'stride',lean:2,head:3,o:1,st:'Take a slow step forward|Let your arms swing|Keep your head up|Look ahead or to the side|Repeat until the stride looks easy',tip:'Use burst mode and pick the best frame.',cam:'Hip height, 3 m away, slightly ahead of you.'}];
+const SIT=[
+{k:'sit',n:'Easy sit',sit:1,a:['knee','knee'],l:'sit',lean:2,head:4,st:'Sit near the edge of the seat|Sit tall, shoulders relaxed|Rest your hands on your knees|Angle knees slightly outward|Look at the lens or away',tip:'Lean forward a little to avoid slouching.',cam:'Slightly above eye level, 1.5–2 m away.'},
+{k:'sitx',n:'Ankle cross',sit:1,a:['kclasp','kclasp'],l:'sitX',lean:5,head:-5,st:'Sit tall near the edge|Cross your ankles|Clasp your hands loosely|Tilt your head a little|Soften your smile',tip:'Crossed ankles give a polished, relaxed line.',cam:'Slightly above eye level, 2 m away.'},
+{k:'sitw',n:'Lean in',sit:1,a:['knee','knee'],l:'sitW',lean:9,head:7,st:'Open your knees a little|Rest your forearms on your thighs|Lean toward the camera|Keep your back straight|Look at the lens',tip:'Leaning in adds energy and connection.',cam:'Eye level, 1.5 m away.'},
+{k:'sith',n:'Sitting laugh',sit:1,a:['hair','knee'],l:'sit',lean:-3,head:-9,st:'Sit relaxed|One hand goes toward your hair|Other hand rests on your knee|Let a real laugh happen|Look away from the lens',tip:'Laughing frames beat posed smiles.',cam:'Eye level, 2 m away.'}];
+const COUPLE=[{k:'c_hands',n:'Hold hands',st:'Stand side by side|Hold the inside hands loosely|Lean a little toward each other|Look at each other or the camera|Walk slowly for a candid frame',tip:'Keep hands low so they do not hide your faces.',cam:'Chest height, 3 m away.'},
+{k:'c_hug',n:'Side hug',st:'Stand close together|One arm around the other\'s waist|The other hand on a shoulder|Lean heads toward each other|Smile at the lens',tip:'Tilt heads in, but keep your chins up.',cam:'Eye level, 2.5 m away.'},
+{k:'c_face',n:'Close together',st:'Step in close|One person\'s hand on the other\'s shoulder|The other hand at their waist|Tilt your heads in|Look at each other and breathe',tip:'Shoot from the side for a clean profile.',cam:'Eye level, waist-up, 2 m away.'}];
+function pick(r,a,avoid,pref){let pool=a.filter(x=>x.k!==avoid);if(!pool.length)pool=a;if(pref&&r()<.65){const q=pool.filter(pref);if(q.length)pool=q}return pool[Math.floor(r()*pool.length)]}
+function mkCouple(k,r){const g=k==='c_face'?22:k==='c_hug'?29:36,sA=.97+r()*.02,fc=k==='c_face';
+ const A=build({a:['dn','dn'],l:'neutral',lean:fc?5:3,head:fc?9:6,tilt:1},sA,70-g/2),Bf=build({a:['dn','dn'],l:'neutral',lean:fc?-5:-3,head:fc?-9:-6,tilt:-1},1,70+g/2);
+ if(k==='c_hands'){const m=[70,(A.j[9][1]+Bf.j[8][1])/2+5];reach(A,1,m,[0,1]);reach(Bf,-1,m,[0,1])}
+ else if(k==='c_hug'){reach(A,1,[Bf.j[9][0]+2,Bf.j[9][1]-5],[0,-.3]);reach(Bf,-1,[A.j[3][0]+1,A.j[3][1]+3],[0,-.4])}
+ else{reach(A,1,[Bf.j[2][0]-1,Bf.j[2][1]+3],[.3,-1]);reach(Bf,-1,[A.j[9][0],A.j[9][1]-4],[-.2,.3])}
+ return[A,Bf]}
+function mkGroup(n,r){const ss=[.97,1,.98,.95],F=[];
+ for(let i=0;i<n;i++){const off=i-(n-1)/2;F.push(build({a:['dn','dn'],l:r()<.5?'neutral':'shiftR',lean:-off*2.2,head:-off*4+(r()-.5)*4,ht:0},ss[i%4],70+off*29))}
+ for(let i=0;i<n;i++){if(i<n-1)reach(F[i],1,[F[i+1].j[3][0]-1,F[i+1].j[3][1]+3],[0,-.3]);if(i>0)reach(F[i],-1,[F[i-1].j[2][0]+1,F[i-1].j[2][1]+3],[0,-.3])}
+ return F}
+function genPose(o){const r=rng(o.seed||1),n=o.n||1;let F,S,sit=false,name;
+ if(n===1){S=pick(r,o.sit?SIT:STAND,o.avoid,o.outdoor?x=>x.o:null);sit=!!S.sit;F=[build(S,.98+r()*.04,70)];name=S.n}
+ else if(n===2){S=pick(r,COUPLE,o.avoid);F=mkCouple(S.k,r);name=S.n}
+ else{F=mkGroup(Math.min(4,n),r);S={k:'group'+n,st:'Stand shoulder to shoulder|Wrap an arm around the next person|Lean toward the middle|Stagger heights slightly|Everyone looks at the lens',tip:'Take three frames so nobody is blinking.',cam:'Eye level, 3–4 m away.'};name=n===3?'Group of three':'Group of four'}
+ return{id:'auto',key:S.k,n:name,c:['Auto Pose'],lv:'Live',d:'Generated for what your camera sees.',g:F,sit,st:S.st,tip:S.tip,cam:S.cam}}
+const AUTO=Object.assign(genPose({n:1,seed:11}),{id:'auto',n:'Auto pose',c:['Auto Pose'],lv:'Live',auto:1,d:'Point your camera: it reads the scene and the people in frame, then draws a fresh pose guide.',
+ st:'Point your camera at your subject or scene|The guide reads people and surroundings|Hold still for a second and a pose appears|Tap ↻ New pose for another idea|Use People to force 1, 2, 3 or 4 subjects',tip:'Move the camera somewhere new and the guide re-generates itself.',cam:'Hold the phone steady for a second after moving it.'});
+
+/* ================= STATE + GALLERY ================= */
+const S={cat:'',fav:LS('pc_fav',[]),rec:LS('pc_rec',[]),up:LS('pc_up',[])};
+const CATS=['Auto Pose','Solo Female','Solo Male','Couple Poses','Wedding Poses','Casual Poses','Travel Poses','Street Photography','Sitting Poses','Standing Poses','Portrait Poses','Full Body Poses','Mirror Selfies','Group Poses','Creative Poses'];
+const all=()=>S.up.map(u=>({id:u.id,n:u.n,c:['Custom'],lv:'Custom',d:'Your own reference image.',img:u.img,up:1,st:'Match the framing of your reference|Use the opacity slider to line up your body',tip:'Move the guide so your head and feet line up.',cam:'Frame it the way the reference was shot.'})).concat([AUTO],POSES);
+const byId=id=>all().find(p=>p.id===id);
+const thumb=p=>p.img?`<img src="${p.img}" alt="${esc(p.n)}">`:svgStr(p);
+function card(p){const f=S.fav.includes(p.id);
+ return`<article class="card"><div class="th" data-go="#/pose/${p.id}">${thumb(p)}</div>
+ ${p.auto?'<span class="badge">✨ LIVE</span>':''}
+ <button class="fav ${f?'on':''}" data-fav="${p.id}" aria-label="${f?'Remove favorite':'Save favorite'}" aria-pressed="${f}">${f?'♥':'♡'}</button>
+ ${p.up?`<button class="del" data-del="${p.id}" aria-label="Remove upload">✕</button>`:''}
+ <div class="b"><h3>${esc(p.n)}</h3><small>${esc(p.c[0])}</small><p>${esc(p.d)}</p><button class="btn y use" data-use="${p.id}">${p.auto?'✨ Start auto-pose':'Use pose'}</button></div></article>`}
+const grid=l=>l.length?`<div class="grid">${l.map(card).join('')}</div>`:'';
+const sec=(t,l)=>l.length?`<h2>${t}</h2>${grid(l)}`:'';
+const chips=()=>`<div class="chips">${['All',...CATS].map(c=>`<button class="chip ${(c==='All'&&!S.cat)||c===S.cat?'on':''}" data-cat="${c==='All'?'':c}">${c}</button>`).join('')}</div>`;
+function home(){const q=$('#q').value.trim().toLowerCase(),A=all();
+ let h=`<div class="hero"><h1>Copy the pose. See yourself in it.</h1><p>Pick a reference or let PoseCam invent one: point your camera and a fresh guide appears for whoever and whatever is in frame.</p><button class="btn y" data-use="auto">✨ Auto-pose camera</button></div>`+chips();
+ if(q||S.cat){const l=A.filter(p=>(!S.cat||p.c.includes(S.cat))&&(!q||(p.n+p.d+p.c.join(' ')).toLowerCase().includes(q)));
+  return h+(l.length?grid(l):'<div class="empty">No poses match. Try another word or upload your own reference.</div>')}
+ const pick=ids=>ids.map(byId).filter(Boolean);
+ return h+sec('Featured',pick(['auto','stand','hips','couple']))+sec('Recently used',pick(S.rec).slice(0,4))
+  +sec('Recently added',A.slice(0,4))+sec('Popular',pick(['selfie','walk','hair','wed']))+sec('All poses',A)}
+function favs(){const l=S.fav.map(byId).filter(Boolean);return`<h2>Favorites</h2>`+(l.length?grid(l):'<div class="empty">No favorites yet. Tap ♡ on a pose to save it here.</div>')}
+function detail(id){const p=byId(id);if(!p)return'<div class="empty">Pose not found.</div>';
+ const sim=all().filter(x=>x.id!==id&&x.c.some(c=>p.c.includes(c))).slice(0,4);
+ return`<div class="detail"><div class="big">${thumb(p)}</div><div><h1>${esc(p.n)}</h1>
+ <div class="meta">${p.c.map(c=>`<span>${esc(c)}</span>`).join('')}<span>${p.auto?'Generated live':'Difficulty: '+p.lv}</span></div><p>${esc(p.d)}</p>
+ <h3>${p.auto?'How it works':'Body positioning'}</h3><ul>${p.st.split('|').map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+ <h3>Photography tip</h3><p>${esc(p.tip)}</p><h3>Camera angle</h3><p>${esc(p.cam)}</p>
+ <button class="btn y" data-use="${p.id}">${p.auto?'✨ Start auto-pose':'Start camera'}</button></div></div>${sec('Similar poses',sim)}`}
+function route(){const h=location.hash||'#/',[,r,id]=h.split('/');
+ if(r==='camera'){openCam(id);return}closeCam();
+ const a=$('#app');a.innerHTML=r==='pose'?detail(id):r==='favorites'?favs():home();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+$('#q').addEventListener('input',()=>{if((location.hash||'#/')!=='#/')location.hash='#/';else $('#app').innerHTML=home()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-use],[data-fav],[data-del],[data-cat]');if(!t)return;
+ const d=t.dataset;
+ if(d.go)location.hash=d.go;
+ else if(d.use)location.hash='#/camera/'+d.use;
+ else if(d.fav){const i=S.fav.indexOf(d.fav);i<0?S.fav.push(d.fav):S.fav.splice(i,1);SV('pc_fav',S.fav);route()}
+ else if(d.del){delUp(d.del)}
+ else if(d.cat!==undefined){S.cat=d.cat;$('#app').innerHTML=home()}});
+function delUp(id){S.up=S.up.filter(u=>u.id!==id);S.fav=S.fav.filter(x=>x!==id);S.rec=S.rec.filter(x=>x!==id);SV('pc_up',S.up);SV('pc_fav',S.fav);SV('pc_rec',S.rec);toast('Upload removed')}
+
+/* ================= UPLOAD ================= */
+$('#upBtn').onclick=()=>{$('#uf').value='';$('#un').value='';$('#dlg').showModal()};
+$('#ucancel').onclick=()=>$('#dlg').close();
+$('#usave').onclick=()=>{const f=$('#uf').files[0];if(!f||!f.type.startsWith('image/')){toast('Choose an image file first.');return}
+ const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const m=900,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  S.up.unshift({id:'u'+Date.now(),n:$('#un').value.trim()||f.name.replace(/\.[^.]+$/,''),img:c.toDataURL('image/jpeg',.8)});
+  if(SV('pc_up',S.up)){$('#dlg').close();toast('Reference added');location.hash='#/';route()}else S.up.shift()};
+ im.onerror=()=>toast('Could not read that image.');im.src=url};
+
+/* ================= CAMERA ================= */
+const C={stream:null,devs:[],idx:-1,pose:null,base:null,mirror:false,facing:'environment',torch:false,timer:0,grid:false,zl:1,z:1,hw:false,zcap:null,rat:0,step:0,auto:true,pl:null,plFail:false,raf:0,lt:0,pause:0,loading:false,box:null,vb:null,
+ ap:false,ppl:0,info:null,tgt:null,sig:null,sigGen:null,still:0,gen:0,cand:0,cc:0,stable:0,seed:1,sc:null,
+ g:{op:60,sc:100,x:0,y:0,flip:false,mode:'ghost',lock:false,inc:false},ar:.875,rect:null,tid:null,canvas:null,busy:false};
+const RAT=[['9:16',9/16],['3:4',3/4],['1:1',1]];
+const vid=$('#vid'),ov=$('#ov'),stage=$('#stage'),vf=$('#vf');
+let drag=null;
+function setOv(){const p=C.pose;if(p.img){C.box=null;C.vb=null;ov.src=p.img;return}
+ const G=geo(p);C.box=G.b;C.vb=G.vb;C.ar=.875;ov.src='data:image/svg+xml;utf8,'+encodeURIComponent(svgStr(p,C.g.mode==='ghost'?'gh':'ov'))}
+function layout(){const g=C.g,r=RAT[C.rat][1],cw=vf.clientWidth-32,ch=vf.clientHeight,w=Math.min(cw,ch*r),h=w/r;
+ stage.style.width=w+'px';stage.style.height=h+'px';
+ const oh=h*.8*g.sc/100,ow=oh*C.ar,l=w/2+g.x/100*w-ow/2,t=h/2+g.y/100*h-oh/2;C.rect={l,t,w:ow,h:oh};
+ const flt=C.pose&&C.pose.img?(g.mode==='ghost'?'blur(.6px) brightness(1.25)':'grayscale(1) contrast(1.6)'):'drop-shadow(0 0 2px rgba(0,0,0,.4))';
+ Object.assign(ov.style,{left:l+'px',top:t+'px',width:ow+'px',height:oh+'px',opacity:g.op/100,transform:g.flip?'scaleX(-1)':'',display:g.mode==='off'?'none':'',filter:flt});
+ ov.classList.toggle('lock',g.lock);vid.style.transform=(C.mirror?'scaleX(-1) ':'')+(C.hw?'':`scale(${C.z})`);
+ $('#gridl').hidden=!C.grid;$('#gridB').classList.toggle('on',C.grid);$('#tml').textContent=C.timer?C.timer+'s':'Off';$('#tmB').classList.toggle('on',!!C.timer);
+ $('#ratB').textContent=RAT[C.rat][0];$('#torch').classList.toggle('on',C.torch);
+ document.querySelectorAll('#seg [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===g.mode));$('#flipB').classList.toggle('on',g.flip);$('#autoB').classList.toggle('on',C.auto);
+ $('#apB').classList.toggle('on',C.ap);$('#pplB').textContent='People: '+(C.ppl||'Auto');
+ $('#z1').classList.toggle('on',C.zl===1);$('#z2').classList.toggle('on',C.zl===2);
+ ['sc','px','py'].forEach(i=>$('#'+i).disabled=g.lock)}
+function coach(){const st=['Copy the guide and hold still.',...C.pose.st.split('|')],i=C.step%st.length;
+ $('#cn').textContent=i+1;$('#ct').textContent=st[i];$('#cs').textContent=C.pose.cam;$('#cp').textContent=(i+1)+'/'+st.length}
+$('#cnext').onclick=()=>{C.step++;coach()};
+const bind=(id,k,num)=>$('#'+id).addEventListener('input',e=>{C.g[k]=num?+e.target.value:e.target.checked;C.pause=Date.now()+6000;C.tgt=null;layout()});
+function syncUI(){const g=C.g;$('#op').value=g.op;uiS();$('#flip').checked=g.flip;$('#lock').checked=g.lock;$('#inc').checked=g.inc;$('#mir').checked=C.mirror;$('#tm').value=C.timer;layout()}
+function uiS(){const g=C.g;$('#sc').value=g.sc;$('#px').value=g.x;$('#py').value=g.y}
+bind('op','op',1);bind('sc','sc',1);bind('px','x',1);bind('py','y',1);bind('flip','flip');bind('lock','lock');bind('inc','inc');
+$('#mir').oninput=e=>{C.mirror=e.target.checked;layout()};
+$('#tm').oninput=e=>{C.timer=+e.target.value;layout()};
+$('#tmB').onclick=()=>{const o=[0,3,5,10];C.timer=o[(o.indexOf(C.timer)+1)%4];$('#tm').value=C.timer;layout()};
+$('#ratB').onclick=()=>{C.rat=(C.rat+1)%3;layout()};
+$('#eoff').onclick=()=>{C.g.op=10;syncUI()};$('#eon').onclick=()=>{C.g.op=100;syncUI()};
+$('#seg').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m)return;C.g.mode=m.dataset.m;if(m.dataset.m!=='off')setOv();layout()});
+$('#flipB').onclick=()=>{C.g.flip=!C.g.flip;$('#flip').checked=C.g.flip;layout()};
+function setZoom(z){C.zl=z;const tr=C.stream&&C.stream.getVideoTracks()[0];
+ if(C.zcap&&tr){const v=Math.min(Math.max(z,C.zcap.min),C.zcap.max);tr.applyConstraints({advanced:[{zoom:v}]}).catch(()=>{});C.hw=true;C.z=1}else{C.hw=false;C.z=z}layout()}
+$('#z1').onclick=()=>setZoom(1);$('#z2').onclick=()=>setZoom(2);
+$('#gridB').onclick=()=>{C.grid=!C.grid;layout()};
+$('#adj').onclick=()=>$('#sheet').hidden=false;$('#closeS').onclick=()=>$('#sheet').hidden=true;
+$('#reset').onclick=()=>{C.pause=0;C.tgt=null;Object.assign(C.g,{op:60,sc:100,x:0,y:0,flip:false,mode:'ghost',lock:false});setOv();syncUI();if(C.ap){C.gen=0}};
+$('#fsB').onclick=()=>{document.fullscreenElement?document.exitFullscreen():($('#cam').requestFullscreen?.().catch(()=>toast('Fullscreen is not available here.')))};
+$('#back').onclick=$('#eback').onclick=()=>{const id=C.base&&C.base.id;history.length>1&&document.referrer!==''?history.back():location.hash=id&&id!=='auto'?'#/pose/'+id:'#/'};
+$('#rmUp').onclick=()=>{const id=C.base.id;delUp(id);location.hash='#/'};
+ov.addEventListener('pointerdown',e=>{if(C.g.lock)return;drag={x:e.clientX,y:e.clientY,gx:C.g.x,gy:C.g.y};C.tgt=null;ov.setPointerCapture(e.pointerId);ov.style.cursor='grabbing'});
+ov.addEventListener('pointermove',e=>{if(!drag)return;C.g.x=clamp(drag.gx+(e.clientX-drag.x)/stage.clientWidth*100,-50,50);C.g.y=clamp(drag.gy+(e.clientY-drag.y)/stage.clientHeight*100,-50,50);C.pause=Date.now()+6000;$('#px').value=C.g.x;$('#py').value=C.g.y;layout()});
+ov.addEventListener('pointerup',()=>{drag=null;ov.style.cursor=''});
+addEventListener('resize',()=>!$('#cam').hidden&&layout());
+ov.onload=()=>{C.ar=ov.naturalWidth/ov.naturalHeight||.875;layout()};
+
+/* ---- body landmark detection (optional, needs internet the first time) ---- */
+async function loadPL(){if(C.pl||C.loading||C.plFail)return C.pl;C.loading=true;
+ try{const U='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',V=await import(U+'/vision_bundle.mjs'),fs=await V.FilesetResolver.forVisionTasks(U+'/wasm');
+  const mk=d=>V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:4});
+  try{C.pl=await mk('GPU')}catch{C.pl=await mk('CPU')}}
+ catch(e){C.plFail=true;toast('People detection needs internet the first time. Using scene analysis only.');$('#autoB').textContent='Auto-fit'}
+ C.loading=false;return C.pl}
+function people(r){const vw=vid.videoWidth,vh=vid.videoHeight,sw=stage.clientWidth,sh=stage.clientHeight,k=Math.max(sw/vw,sh/vh)*(C.hw?1:C.z),sx=(vw-sw/k)/2,sy=(vh-sh/k)/2,
+ X=l=>{const x=(l.x*vw-sx)*k;return C.mirror?sw-x:x},Y=l=>(l.y*vh-sy)*k,out=[];
+ (r.landmarks||[]).forEach(L=>{if(!L||L[11].visibility<.4||L[12].visibility<.4||L[23].visibility<.3||L[24].visibility<.3)return;
+  const shY=(Y(L[11])+Y(L[12]))/2,hipY=(Y(L[23])+Y(L[24]))/2,top=Y(L[0])-(shY-Y(L[0]))*.9,ank=L[27].visibility>.4&&L[28].visibility>.4,
+   bot=ank?Math.max(Y(L[27]),Y(L[28]))+4:hipY+(hipY-shY)*2.3,cx=(X(L[11])+X(L[12])+X(L[23])+X(L[24]))/4;
+  let sit=false;if(L[25].visibility>.4&&L[26].visibility>.4){const kY=(Y(L[25])+Y(L[26]))/2;sit=(kY-hipY)/((hipY-shY)||1)<.55}
+  if(bot-top>20)out.push({top,bot,cx,sit})});return out}
+
+/* ---- scene analysis: motion, calm area, bench/ledge, sky ---- */
+const diff=(a,b)=>{if(!a||!b||a.length!==b.length)return 1;let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length};
+function scan(){const w=vid.videoWidth,h=vid.videoHeight;if(!w)return null;
+ const sw=stage.clientWidth,sh=stage.clientHeight,gw=40,gh=Math.max(24,Math.round(gw*sh/sw)),s=Math.max(sw/w,sh/h)*(C.hw?1:C.z),vw=sw/s,vh=sh/s;
+ const cv=C.sc||(C.sc=document.createElement('canvas'));if(cv.width!==gw||cv.height!==gh){cv.width=gw;cv.height=gh}
+ const x=cv.getContext('2d',{willReadFrequently:true});x.save();if(C.mirror){x.translate(gw,0);x.scale(-1,1)}x.drawImage(vid,(w-vw)/2,(h-vh)/2,vw,vh,0,0,gw,gh);x.restore();
+ const d=x.getImageData(0,0,gw,gh).data,Y=new Float32Array(gw*gh);let br=0,sr=0,sb=0,sn=0;
+ for(let i=0;i<gw*gh;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],l=(.299*r+.587*g+.114*b)/255;Y[i]=l;br+=l;if(i<gw*gh*.3){sr+=r;sb+=b;sn++}}
+ br/=gw*gh;
+ const sig=[];for(let by=0;by+4<=gh;by+=4)for(let bx=0;bx<gw;bx+=4){let a=0;for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++)a+=Y[(by+yy)*gw+bx+xx];sig.push(a/16)}
+ const calm=[0,0,0];for(let yy=Math.floor(gh*.25);yy<gh-1;yy++)for(let xx=0;xx<gw-1;xx++){const g=Math.abs(Y[yy*gw+xx+1]-Y[yy*gw+xx])+Math.abs(Y[(yy+1)*gw+xx]-Y[yy*gw+xx]);calm[Math.min(2,Math.floor(xx/gw*3))]+=g}
+ const ci=calm.indexOf(Math.min(...calm));
+ let best=-1,bv=0,sum=0,cnt=0;const y0=Math.floor(gh*.5),y1=Math.floor(gh*.88);
+ for(let yy=y0;yy<y1;yy++){let e=0;for(let xx=0;xx<gw;xx++)e+=Math.abs(Y[(yy+1)*gw+xx]-Y[yy*gw+xx]);sum+=e;cnt++;if(e>bv){bv=e;best=yy}}
+ const sit=best>0&&bv>(sum/cnt)*2.4&&bv/gw>.07?(best+1)/gh:null;
+ return{sig,br,calm:ci,sit,outdoor:br>.45&&sb/sn>sr/sn+6}}
+
+/* ---- fit the guide onto a pixel box in the stage ---- */
+function fitTo(top,bot,cx){const b=C.box,vb=C.vb,sw=stage.clientWidth,sh=stage.clientHeight,ph=bot-top;if(!b||!vb||!(ph>20))return;
+ const sc=clamp((ph/(b.y1-b.y0)*vb.h)/(sh*.8)*100,30,200),oh=sh*.8*sc/100,ow=oh*C.ar,fl=C.g.flip?-1:1,cy=(top+bot)/2;
+ const ocx=cx-fl*(((b.x0+b.x1)/2-vb.x)/vb.w-.5)*ow,ocy=cy-(((b.y0+b.y1)/2-vb.y)/vb.h-.5)*oh;
+ C.tgt={sc,x:clamp((ocx-sw/2)/sw*100,-50,50),y:clamp((ocy-sh/2)/sh*100,-50,50)}}
+function place(){if(C.pose.img||!C.box||!C.pose.g)return;const I=C.info||{},sw=stage.clientWidth,sh=stage.clientHeight,u=I.u;
+ if(u&&C.auto){fitTo(u.top,u.bot,u.cx);return}
+ const n=C.pose.g.length,b=C.box,cx=n>1?sw*.5:sw*[.36,.5,.64][I.calm==null?1:I.calm];let top,bot;
+ if(C.pose.sit&&I.sitRow!=null){const j=C.pose.g[0].j,hy=(j[8][1]+j[9][1])/2,fr=(hy-b.y0)/(b.y1-b.y0),ph=sh*.5;top=I.sitRow*sh-fr*ph;bot=top+ph}
+ else{const ph=sh*(n>1?.58:.66);bot=sh*.9;top=bot-ph}
+ fitTo(top,bot,cx)}
+function ease(){const t=C.tgt;if(!t||drag||Date.now()<C.pause||C.g.lock)return;const g=C.g;
+ g.sc+=(t.sc-g.sc)*.2;g.x+=(t.x-g.x)*.2;g.y+=(t.y-g.y)*.2;
+ if(Math.abs(t.sc-g.sc)<.3&&Math.abs(t.x-g.x)<.1&&Math.abs(t.y-g.y)<.1){g.sc=t.sc;g.x=t.x;g.y=t.y;C.tgt=null}
+ uiS();layout()}
+
+/* ---- auto-pose: regenerate whenever the camera settles on something new ---- */
+function tag(){const t=$('#tag');t.hidden=!C.ap;if(!C.ap||!C.pose.g)return;const I=C.info||{},n=C.pose.g.length;
+ t.textContent='✨ '+n+(n>1?' people':' person')+(I.n===n?' detected':C.ppl?' (set)':'')+' · '+C.pose.n}
+function regen(){const I=C.info||{},n=Math.min(4,Math.max(1,C.ppl||I.n||1));
+ C.seed=(Math.imul(C.seed||1,1664525)+1013904223)>>>0;
+ C.pose=genPose({n,seed:C.seed,sit:n===1&&(I.people&&I.people.length?I.sit:I.sitRow!=null),outdoor:I.outdoor,avoid:C.pose&&C.pose.key});
+ setOv();C.step=0;coach();place();C.gen=performance.now();C.sigGen=C.sig;tag()}
+function analyze(ts){const live=Date.now()>=C.pause&&!C.g.lock,want=C.ap||(C.auto&&!C.pose.img);if(!want)return;
+ if(!C.pl&&!C.plFail&&!C.loading)loadPL();
+ let P=[],u=null;
+ if(C.pl){try{P=people(C.pl.detectForVideo(vid,performance.now()))}catch(e){}}
+ if(P.length)u={top:Math.min(...P.map(p=>p.top)),bot:Math.max(...P.map(p=>p.bot)),cx:P.reduce((a,p)=>a+p.cx,0)/P.length};
+ if(C.auto&&!C.pose.img)$('#autoB').textContent=C.pl?(P.length?'Auto-fit ✓':'Auto-fit: no one yet'):(C.plFail?'Auto-fit':'Auto-fit…');
+ if(C.cand===P.length)C.cc++;else{C.cand=P.length;C.cc=1}
+ if(C.cc>=5)C.stable=C.cand;
+ const sitNow=P.length>0&&P.every(p=>p.sit);
+ if(C.ap){const Sn=scan();
+  if(Sn){const mv=C.sig?diff(Sn.sig,C.sig):1;C.still=mv<.03?C.still+1:0;C.sig=Sn.sig;
+   C.info={n:C.stable,people:P,u,sit:sitNow,sitRow:Sn.sit,calm:Sn.calm,outdoor:Sn.outdoor};
+   const pp=P.length>0,drift=C.sigGen?diff(Sn.sig,C.sigGen):1,wn=Math.min(4,C.ppl||Math.max(1,C.stable)),have=C.pose.g?C.pose.g.length:1,since=ts-C.gen;let why='';
+   if(!C.gen||!C.pose.g)why='first';
+   else if(live&&wn!==have&&C.cc>=5)why='count';
+   else if(live&&C.still>=5&&since>(pp?3500:1800)&&drift>(pp?.2:.1))why='scene';
+   else if(live&&pp&&wn===1&&sitNow!==!!C.pose.sit&&C.cc>=5&&since>2500)why='sit';
+   if(why)regen();else tag()}}
+ if(u&&C.auto&&live&&!C.pose.img&&!(C.ap&&!C.gen))fitTo(u.top,u.bot,u.cx)}
+function tick(ts){C.raf=requestAnimationFrame(tick);
+ if(!C.stream||$('#cam').hidden||!$('#prev').hidden)return;
+ if(ts-C.lt>=110&&vid.readyState>=2){C.lt=ts;try{analyze(ts)}catch(e){}}
+ ease()}
+function startLoop(){cancelAnimationFrame(C.raf);C.raf=0;if(!C.stream)return;
+ if(C.ap||(C.auto&&!C.pose.img)){if(!C.pl&&!C.plFail)loadPL()}
+ C.raf=requestAnimationFrame(tick)}
+$('#autoB').onclick=()=>{C.auto=!C.auto;C.pause=0;C.tgt=null;if(C.auto)startLoop();else $('#autoB').textContent='Auto-fit';layout()};
+$('#apB').onclick=()=>{C.ap=!C.ap;C.gen=0;C.tgt=null;
+ if(C.ap){C.cand=0;C.cc=0;startLoop();regen();toast('Auto-pose on: move the camera and a new guide appears')}
+ else{C.pose=C.base;setOv();C.step=0;coach();tag()}layout()};
+$('#nextB').onclick=()=>{C.pause=0;if(!C.ap){C.ap=true;startLoop()}regen();layout()};
+$('#pplB').onclick=()=>{C.ppl=(C.ppl+1)%5;C.pause=0;if(!C.ap){C.ap=true;startLoop()}regen();layout()};
+
+function openCam(id){const p=byId(id);if(!p){location.hash='#/';return}
+ C.base=p;C.ap=!!p.auto;C.ppl=0;C.gen=0;C.info=null;C.tgt=null;C.sig=null;C.sigGen=null;C.still=0;C.cand=0;C.cc=0;C.stable=0;C.seed=Date.now()&0x7fffffff;
+ C.pose=p.auto?genPose({n:1,seed:C.seed}):p;
+ S.rec=[id,...S.rec.filter(x=>x!==id)].slice(0,8);SV('pc_rec',S.rec);
+ C.g={op:60,sc:100,x:0,y:0,flip:false,mode:'ghost',lock:false,inc:false};C.timer=0;C.grid=false;C.step=0;C.zl=1;C.z=1;C.hw=false;
+ $('#cam').hidden=false;$('#prev').hidden=true;$('#sheet').hidden=true;document.body.style.overflow='hidden';
+ $('#rmUp').hidden=!p.up;setOv();coach();tag();syncUI();startCam()}
+function closeCam(){clearTimeout(C.tid);$('#count').hidden=true;C.busy=false;stopCam();
+ if(!$('#cam').hidden){$('#cam').hidden=true;document.body.style.overflow='';document.fullscreenElement&&document.exitFullscreen().catch(()=>{})}}
+function stopCam(){cancelAnimationFrame(C.raf);C.raf=0;C.stream&&C.stream.getTracks().forEach(t=>t.stop());C.stream=null;vid.srcObject=null;C.torch=false}
+function showErr(t,m){$('#et').textContent=t;$('#em').textContent=m;$('#err').hidden=false}
+async function startCam(devId){$('#err').hidden=true;
+ if(!navigator.mediaDevices?.getUserMedia||!window.isSecureContext){showErr('Camera unavailable','Camera access needs HTTPS or localhost in a browser that supports it. Open this page from https:// or http://localhost.');return}
+ const prev=C.stream;
+ try{const v={width:{ideal:1920},height:{ideal:1080}};
+  if(devId)v.deviceId={exact:devId};else v.facingMode={ideal:C.facing};
+  const s=await navigator.mediaDevices.getUserMedia({video:v,audio:false});
+  prev&&prev.getTracks().forEach(t=>t.stop());
+  C.stream=s;vid.srcObject=s;await vid.play().catch(()=>{});
+  const tr=s.getVideoTracks()[0],st=tr.getSettings(),cap=tr.getCapabilities?.()||{};
+  C.devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+  C.idx=C.devs.findIndex(d=>d.deviceId===st.deviceId);
+  C.facing=st.facingMode||C.facing;C.mirror=st.facingMode?st.facingMode==='user':!/back|rear|environment/i.test(tr.label);
+  if(st.facingMode==='environment')C.facing='environment';
+  C.zcap=cap.zoom||null;C.zl=1;C.z=1;C.hw=false;$('#sw').disabled=false;C.sig=null;C.sigGen=null;C.gen=0;syncUI();startLoop();
+  tr.addEventListener('ended',()=>{if(C.stream===s)showErr('Camera stopped','The camera was disconnected or taken by another app.')})}
+ catch(e){const n=e.name;
+  if(prev&&devId){toast('Could not switch camera.');return}
+  if(n==='NotAllowedError'||n==='SecurityError')showErr('Camera permission denied','Allow camera access from the lock icon in the address bar (or in your browser’s site settings), then tap Try again.');
+  else if(n==='NotFoundError'||n==='OverconstrainedError')showErr('No camera found','Connect a camera or open PoseCam on a device with one, then tap Try again.');
+  else if(n==='NotReadableError')showErr('Camera is busy','Close other apps or tabs using the camera, then tap Try again.');
+  else showErr('Camera error',e.message||'Something went wrong starting the camera.')}}
+$('#retry').onclick=()=>startCam();
+$('#sw').onclick=async()=>{if(C.devs.length>1){const n=(C.idx+1)%C.devs.length;await startCam(C.devs[n].deviceId)}
+ else{C.facing=C.facing==='user'?'environment':'user';const o=C.stream;await startCam();if(!C.stream&&o)toast('No other camera found.')}};
+$('#torch').onclick=async()=>{const tr=C.stream?.getVideoTracks()[0];try{await tr.applyConstraints({advanced:[{torch:!C.torch}]});C.torch=!C.torch;$('#torch').classList.toggle('on',C.torch)}catch{toast('Flashlight is not supported on this camera.')}};
+
+$('#shot').onclick=()=>{if(C.busy||!C.stream)return;
+ if(!C.timer){capture();return}
+ C.busy=true;let n=C.timer;const c=$('#count');c.hidden=false;
+ (function tick2(){c.textContent=n;if(n-- >0)C.tid=setTimeout(tick2,1000);else{c.hidden=true;C.busy=false;capture()}})()};
+function capture(){const w=vid.videoWidth,h=vid.videoHeight;if(!w){toast('Camera is not ready yet.');return}
+ const sw=stage.clientWidth,sh=stage.clientHeight,s=Math.max(sw/w,sh/h)*(C.hw?1:C.z),vw=sw/s,vh=sh/s,sx=(w-vw)/2,sy=(h-vh)/2;
+ const c=document.createElement('canvas');c.width=Math.round(vw);c.height=Math.round(vh);const x=c.getContext('2d');
+ x.save();if(C.mirror){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(vid,sx,sy,vw,vh,0,0,c.width,c.height);x.restore();
+ if(C.g.inc&&C.g.mode!=='off'&&ov.complete){const k=c.width/sw,r=C.rect,dw=r.w*k,dh=r.h*k;
+  x.save();x.globalAlpha=C.g.op/100;x.translate(r.l*k+dw/2,r.t*k+dh/2);if(C.g.flip)x.scale(-1,1);x.drawImage(ov,-dw/2,-dh/2,dw,dh);x.restore()}
+ C.canvas=c;$('#pimg').src=c.toDataURL('image/png');$('#prev').hidden=false}
+$('#retake').onclick=()=>{$('#prev').hidden=true;C.canvas=null};
+const dl=(type,ext)=>C.canvas.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='posecam-'+Date.now()+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},type,.95);
+$('#dlP').onclick=()=>dl('image/png','png');$('#dlJ').onclick=()=>dl('image/jpeg','jpg');
+addEventListener('pagehide',stopCam);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('#cam').hidden)stopCam();else if(!document.hidden&&!$('#cam').hidden&&!C.stream)startCam()});
+route();
+</script></body></html>
